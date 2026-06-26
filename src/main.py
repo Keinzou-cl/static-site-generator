@@ -3,6 +3,7 @@ from textnode import TextType
 from block_to_HTML import markdown_to_html_node
 import os
 import shutil
+import pathlib
 
 def copy_static(src, dst):
     if not os.path.exists(dst):
@@ -45,12 +46,27 @@ def generate_page(from_path, template_path, dest_path):
     with open(dest_path, "w") as file:
         file.write(replaced_content)
 
+def generate_pages_recursive(dir_path_content, template_path, dest_dir_path):
+    contents = os.listdir(dir_path_content)
+    for content in contents:
+        dir_content = os.path.join(dir_path_content, content)
+        dest_path = os.path.join(dest_dir_path, content)
+
+        if os.path.isfile(dir_content):
+            dest_path = os.path.join(dest_dir_path, pathlib.Path(content).stem + ".html")
+            generate_page(dir_content, template_path, dest_path)
+        else:
+            print(f"Creating directory: {dest_path}")
+            os.makedirs(dest_path, exist_ok=True) 
+            generate_pages_recursive(dir_content, template_path, dest_path)
+
 def main():
     if os.path.exists("public"):
         shutil.rmtree("public")
 
+    
     copy_static("static", "public")
-    generate_page("content/index.md", "template.html", "public/index.html")
+    generate_pages_recursive("content", "template.html", "public")
     result = TextNode("This is some anchor text", TextType.LINK, "https://www.boot.dev")
     print(result)
     
